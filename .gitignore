@@ -1,0 +1,13 @@
+﻿__pycache__/
+*.py[cod]
+*$py.class
+*.log
+.DS_Store
+
+# Exclude large raw binary archives > 100MB (prevent GitHub push rejection)
+datasets/CICIDS2017/CICIDS2017_real.csv
+datasets/IoT-23/iot23_clean.csv
+datasets/IoT-23/iot23_combined.csv
+datasets/CIC-DDoS2024/CICDDoS2024.csv
+datasets/UGR-2024/UGR16_FeatureData.zip
+datasets/UGR-2024/UGR2024.csv
