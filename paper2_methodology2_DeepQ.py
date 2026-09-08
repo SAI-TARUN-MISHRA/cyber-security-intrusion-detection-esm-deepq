@@ -424,14 +424,31 @@ def print_results_table(results):
 # MAIN EXECUTION
 # =============================================================================
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="Paper 2: DeepQ-Cyber-Defense")
+    parser.add_argument(
+        "target_dataset", nargs="?", default="all",
+        help="Specific dataset to run: 'cicddos2024' (1), 'ugr2024' (2), or 'all' (default)"
+    )
+    parser.add_argument(
+        "--dataset", "-d", dest="flag_dataset", default=None,
+        help="Alternative flag: --dataset cicddos2024"
+    )
+    args = parser.parse_args()
+
+    choice = (args.flag_dataset or args.target_dataset).lower().strip()
     all_results = {}
 
-    print("\n>>> Dataset 1: CIC-DDoS2024 (100k train / 50k test / 88 features)")
-    X_tr, X_te, y_tr, y_te, n_cls = load_cicddos2024()
-    all_results["CICDDoS2024"] = run_pipeline("CICDDoS2024", X_tr, X_te, y_tr, y_te, n_cls)
+    run_all = choice in ["all", "none", ""]
 
-    print("\n>>> Dataset 2: UGR-2024 (100k train / 50k test / 16 classes)")
-    X_tr, X_te, y_tr, y_te, n_cls = load_ugr2024()
-    all_results["UGR-2024"] = run_pipeline("UGR-2024", X_tr, X_te, y_tr, y_te, n_cls)
+    if run_all or choice in ["1", "cic", "cicddos", "cicddos2024", "cic-ddos2024"]:
+        print("\n>>> Dataset 1: CIC-DDoS2024 (100k train / 50k test / 88 features)")
+        X_tr, X_te, y_tr, y_te, n_cls = load_cicddos2024()
+        all_results["CICDDoS2024"] = run_pipeline("CICDDoS2024", X_tr, X_te, y_tr, y_te, n_cls)
+
+    if run_all or choice in ["2", "ugr", "ugr24", "ugr2024", "ugr-2024"]:
+        print("\n>>> Dataset 2: UGR-2024 (100k train / 50k test / 16 classes)")
+        X_tr, X_te, y_tr, y_te, n_cls = load_ugr2024()
+        all_results["UGR-2024"] = run_pipeline("UGR-2024", X_tr, X_te, y_tr, y_te, n_cls)
 
     print_results_table(all_results)

@@ -592,22 +592,41 @@ def print_results_table(results):
 # MAIN EXECUTION
 # =============================================================================
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="Paper 1: Ensemble Security Model (ESM)")
+    parser.add_argument(
+        "target_dataset", nargs="?", default="all",
+        help="Specific dataset to run: 'nsl-kdd' (1), 'cicids2017' (2), 'darpa' (3), 'iot23' (4), or 'all' (default)"
+    )
+    parser.add_argument(
+        "--dataset", "-d", dest="flag_dataset", default=None,
+        help="Alternative flag: --dataset nsl-kdd"
+    )
+    args = parser.parse_args()
+
+    choice = (args.flag_dataset or args.target_dataset).lower().strip()
     all_results = {}
 
-    print("\n>>> Dataset 1: NSL-KDD (126k train / 23k test / 41 features)")
-    X_tr, X_te, y_tr, y_te = download_nslkdd()
-    all_results["NSL-KDD"] = run_pipeline("NSL-KDD", X_tr, X_te, y_tr, y_te)
+    run_all = choice in ["all", "none", ""]
+    
+    if run_all or choice in ["1", "nsl", "nsl-kdd", "nslkdd"]:
+        print("\n>>> Dataset 1: NSL-KDD (126k train / 23k test / 41 features)")
+        X_tr, X_te, y_tr, y_te = download_nslkdd()
+        all_results["NSL-KDD"] = run_pipeline("NSL-KDD", X_tr, X_te, y_tr, y_te)
 
-    print("\n>>> Dataset 2: CICIDS2017 (25k train / 10k test / 80 features)")
-    X_tr, X_te, y_tr, y_te = download_cicids2017()
-    all_results["CICIDS2017"] = run_pipeline("CICIDS2017", X_tr, X_te, y_tr, y_te)
+    if run_all or choice in ["2", "cicids", "cicids2017", "cic17"]:
+        print("\n>>> Dataset 2: CICIDS2017 (25k train / 10k test / 80 features)")
+        X_tr, X_te, y_tr, y_te = download_cicids2017()
+        all_results["CICIDS2017"] = run_pipeline("CICIDS2017", X_tr, X_te, y_tr, y_te)
 
-    print("\n>>> Dataset 3: DARPA (100k train / 300k test / 41 features)")
-    X_tr, X_te, y_tr, y_te = download_darpa()
-    all_results["DARPA"] = run_pipeline("DARPA", X_tr, X_te, y_tr, y_te)
+    if run_all or choice in ["3", "darpa", "kdd99", "kddcup99"]:
+        print("\n>>> Dataset 3: DARPA (100k train / 300k test / 41 features)")
+        X_tr, X_te, y_tr, y_te = download_darpa()
+        all_results["DARPA"] = run_pipeline("DARPA", X_tr, X_te, y_tr, y_te)
 
-    print("\n>>> Dataset 4: IoT-23 (95k train / 5k test / 100 features)")
-    X_tr, X_te, y_tr, y_te = download_iot23()
-    all_results["IoT-23"] = run_pipeline("IoT-23", X_tr, X_te, y_tr, y_te)
+    if run_all or choice in ["4", "iot", "iot23", "iot-23"]:
+        print("\n>>> Dataset 4: IoT-23 (95k train / 5k test / 100 features)")
+        X_tr, X_te, y_tr, y_te = download_iot23()
+        all_results["IoT-23"] = run_pipeline("IoT-23", X_tr, X_te, y_tr, y_te)
 
     print_results_table(all_results)
