@@ -67,7 +67,8 @@ if torch.cuda.is_available():
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-BASE_DIR   = Path("C:/Sudheer sir/datasets")
+# Automatically detects the datasets folder in the same directory as the script
+BASE_DIR   = Path(__file__).resolve().parent / "datasets"
 NSLKDD_DIR = BASE_DIR / "NSL-KDD"
 CIC17_DIR  = BASE_DIR / "CICIDS2017"
 DARPA_DIR  = BASE_DIR / "DARPA"
