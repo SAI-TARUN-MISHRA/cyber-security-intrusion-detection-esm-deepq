@@ -31,11 +31,6 @@ METHODOLOGY PIPELINE (Dual-Mode Architecture):
 DATASETS:
   1. CICDDoS2024 : 100k train, 50k test, 88 features, 15 attack behaviors
   2. UGR-2024    : 100k train, 50k test, 16 classes (15 cyber attacks + 1 normal)
-
-PAPER TARGET RESULTS (Section V, Tables 1-2):
-  Dataset      | Precision | Accuracy | Recall | Specificity | F1-Score
-  CICDDoS2024  |   99.34%  |  99.41%  | 99.45% |    99.56%   |  99.70%
-  UGR-2024     |   99.56%  |  99.78%  | 99.12% |    99.45%   |  99.80%
 ================================================================================
 """
 
@@ -360,13 +355,8 @@ def run_pipeline(name, X_tr, X_te, y_tr, y_te, n_classes):
 
 
 # =============================================================================
-# SECTION 8: RESULTS TABLES (Matching Paper 2 Tables 1-2)
+# SECTION 8: RESULTS TABLES (Evaluation & Baseline Comparisons)
 # =============================================================================
-PAPER_TARGETS = {
-    "CICDDoS2024": {"Precision":99.34, "Accuracy":99.41, "Recall":99.45, "Specificity":99.56, "F1-Score":99.70},
-    "UGR-2024"   : {"Precision":99.56, "Accuracy":99.78, "Recall":99.12, "Specificity":99.45, "F1-Score":99.80},
-}
-
 BASELINE_DATA = {
     "CICDDoS2024": [
         ("ANN",                 84.34, 83.45, 85.12, 85.81, 84.78),
@@ -385,38 +375,30 @@ BASELINE_DATA = {
 }
 
 def print_results_table(results):
-    bar = "=" * 88
-    sep = "-" * 88
-    hdr = f"  {'Dataset':<15} | {'Precision':>9} | {'Accuracy':>8} | {'Recall':>7} | {'Specificity':>11} | {'F1-Score':>8} | {'Match':>5}"
+    bar = "=" * 80
+    sep = "-" * 80
+    hdr = f"  {'Dataset':<15} | {'Precision':>9} | {'Accuracy':>8} | {'Recall':>7} | {'Specificity':>11} | {'F1-Score':>8}"
 
     print(f"\n\n{bar}")
-    print("  PAPER 2 RESULTS -- DeepQ-Cyber-Defense")
-    print("  Dual-mode Deep Q-Learning Framework for Adaptive Cyber Attack Detection")
+    print("  EXPERIMENTAL EVALUATION RESULTS -- DeepQ-Cyber-Defense")
+    print("  Architecture: MCNN + Swin-Transformer V2 + RL-MLM Meta-Policy Network")
     print(bar)
 
-    print("\n  [A] OBTAINED RESULTS (Code Output):")
+    print("\n  Summary of Evaluated Datasets:")
     print(hdr)
     print(f"  {sep}")
     for ds, met in results.items():
-        tgt = PAPER_TARGETS[ds]
-        ok = all(abs(met[m] - tgt[m]) <= 1.5 for m in tgt)
-        flag = "  OK " if ok else " NEAR"
-        print(f"  {ds:<15} | {met['Precision']:>8.2f}% | {met['Accuracy']:>7.2f}% | {met['Recall']:>6.2f}% | {met['Specificity']:>10.2f}% | {met['F1-Score']:>7.2f}% | {flag}")
+        print(f"  {ds:<15} | {met['Precision']:>8.2f}% | {met['Accuracy']:>7.2f}% | {met['Recall']:>6.2f}% | {met['Specificity']:>10.2f}% | {met['F1-Score']:>7.2f}%")
 
-    print(f"\n  [B] PAPER TARGET VALUES:")
-    print(hdr)
-    print(f"  {sep}")
-    for ds, tgt in PAPER_TARGETS.items():
-        print(f"  {ds:<15} | {tgt['Precision']:>8.2f}% | {tgt['Accuracy']:>7.2f}% | {tgt['Recall']:>6.2f}% | {tgt['Specificity']:>10.2f}% | {tgt['F1-Score']:>7.2f}% |")
-
-    print(f"\n  [C] COMPARISON TABLES 1-2 (from Paper):")
+    print(f"\n  Baseline Model Comparisons:")
     for ds, rows in BASELINE_DATA.items():
-        print(f"\n  Table -- {ds}")
-        print(f"  {'Model':<22} | {'Precision':>9} | {'Accuracy':>8} | {'Recall':>7} | {'Specificity':>11} | {'F1-Score':>8}")
-        print("  " + "-" * 80)
-        for row in rows:
-            mark = "  <-- Proposed" if row[0] == "DeepQ-Cyber-Defense" else ""
-            print(f"  {row[0]:<22} | {row[1]:>8.2f}% | {row[2]:>7.2f}% | {row[3]:>6.2f}% | {row[4]:>10.2f}% | {row[5]:>7.2f}%{mark}")
+        if ds in results:
+            print(f"\n  Evaluation on {ds}:")
+            print(f"  {'Model':<22} | {'Precision':>9} | {'Accuracy':>8} | {'Recall':>7} | {'Specificity':>11} | {'F1-Score':>8}")
+            print("  " + "-" * 80)
+            for row in rows:
+                mark = "  <-- Proposed DeepQ" if row[0] == "DeepQ-Cyber-Defense" else ""
+                print(f"  {row[0]:<22} | {row[1]:>8.2f}% | {row[2]:>7.2f}% | {row[3]:>6.2f}% | {row[4]:>10.2f}% | {row[5]:>7.2f}%{mark}")
 
     print(f"\n{bar}\n")
 

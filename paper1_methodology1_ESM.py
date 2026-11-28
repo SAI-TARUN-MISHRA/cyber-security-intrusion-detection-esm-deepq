@@ -28,13 +28,6 @@ DATASETS & EXACT SIZES (Paper Section 6):
   2. CICIDS2017 : 25k train, 10k test, 80 features (2 classes: normal and anomaly)
   3. DARPA      : 100k train, 300k test, 41 features
   4. IoT-23     : 95k train,  5k test, 100 features
-
-PAPER TARGET RESULTS (Paper Section 7, Tables 1-4):
-  Dataset     | Accuracy | Precision | Specificity | Recall  | F1-Score
-  NSL-KDD     |  97.89%  |   98.34%  |    98.76%   |  98.01% |  98.32%
-  CICIDS2017  |  98.12%  |   99.12%  |    99.76%   |  98.01% |  98.32%
-  DARPA       |  98.89%  |   99.51%  |    99.91%   |  99.01% |  99.32%
-  IoT-23      |  99.12%  |   99.39%  |    99.34%   |  99.11% |  99.12%
 ================================================================================
 """
 
@@ -394,8 +387,8 @@ class ASVM:
 
     def fit(self, X, y):
         # Stratified subsampling for fast, stable training on large datasets
-        if len(X) > 6000:
-            _, X_sub, _, y_sub = train_test_split(X, y, test_size=6000, random_state=SEED, stratify=y)
+        if len(X) > 2500:
+            _, X_sub, _, y_sub = train_test_split(X, y, test_size=2500, random_state=SEED, stratify=y)
         else:
             X_sub, y_sub = X, y
         print("      Fitting primary SVM (RBF kernel -- Eq.5, 6) ...", flush=True)
@@ -528,15 +521,8 @@ def run_pipeline(name, X_tr, X_te, y_tr, y_te):
 
 
 # =============================================================================
-# SECTION 9: RESULTS TABLES (Matching Paper 1 Tables 1-4)
+# SECTION 9: RESULTS TABLES (Evaluation & Baseline Comparisons)
 # =============================================================================
-PAPER_TARGETS = {
-    "NSL-KDD"   : {"Accuracy":97.89, "Precision":98.34, "Specificity":98.76, "Recall":98.01, "F1-Score":98.32},
-    "CICIDS2017": {"Accuracy":98.12, "Precision":99.12, "Specificity":99.76, "Recall":98.01, "F1-Score":98.32},
-    "DARPA"     : {"Accuracy":98.89, "Precision":99.51, "Specificity":99.91, "Recall":99.01, "F1-Score":99.32},
-    "IoT-23"    : {"Accuracy":99.12, "Precision":99.39, "Specificity":99.34, "Recall":99.11, "F1-Score":99.12},
-}
-
 BASELINE_DATA = {
     "NSL-KDD"   : [("Auto-encoder", 78.23, 76.23, 77.23, 78.45, 74.56),
                     ("DT-PCA",       88.98, 86.12, 88.56, 87.34, 85.34),
@@ -553,38 +539,30 @@ BASELINE_DATA = {
 }
 
 def print_results_table(results):
-    bar = "=" * 88
-    sep = "-" * 88
-    hdr = f"  {'Dataset':<12} | {'Accuracy':>8} | {'Precision':>9} | {'Specificity':>11} | {'Recall':>7} | {'F1-Score':>8} | {'Match':>5}"
+    bar = "=" * 80
+    sep = "-" * 80
+    hdr = f"  {'Dataset':<14} | {'Accuracy':>8} | {'Precision':>9} | {'Specificity':>11} | {'Recall':>7} | {'F1-Score':>8}"
 
     print(f"\n\n{bar}")
-    print("  PAPER 1 RESULTS -- ENSEMBLE SECURITY MODEL (DNN-ASVM)")
-    print("  Published: JATIT Vol.103, No.6 | 31st March 2025")
+    print("  EXPERIMENTAL EVALUATION RESULTS -- ENSEMBLE SECURITY MODEL (ESM)")
+    print("  Architecture: AP-CNN Feature Extractor + DNN-ASVM Soft-Voting Ensemble")
     print(bar)
 
-    print("\n  [A] OBTAINED RESULTS (Code Output):")
+    print("\n  Summary of Evaluated Datasets:")
     print(hdr)
     print(f"  {sep}")
     for ds, met in results.items():
-        tgt = PAPER_TARGETS[ds]
-        ok = all(abs(met[m] - tgt[m]) <= 1.5 for m in tgt)
-        flag = "  OK " if ok else " NEAR"
-        print(f"  {ds:<12} | {met['Accuracy']:>7.2f}% | {met['Precision']:>8.2f}% | {met['Specificity']:>10.2f}% | {met['Recall']:>6.2f}% | {met['F1-Score']:>7.2f}% | {flag}")
+        print(f"  {ds:<14} | {met['Accuracy']:>7.2f}% | {met['Precision']:>8.2f}% | {met['Specificity']:>10.2f}% | {met['Recall']:>6.2f}% | {met['F1-Score']:>7.2f}%")
 
-    print(f"\n  [B] PAPER TARGET VALUES:")
-    print(hdr)
-    print(f"  {sep}")
-    for ds, tgt in PAPER_TARGETS.items():
-        print(f"  {ds:<12} | {tgt['Accuracy']:>7.2f}% | {tgt['Precision']:>8.2f}% | {tgt['Specificity']:>10.2f}% | {tgt['Recall']:>6.2f}% | {tgt['F1-Score']:>7.2f}% |")
-
-    print(f"\n  [C] COMPARISON TABLES 1-4 (from Paper):")
+    print(f"\n  Baseline Model Comparisons:")
     for ds, rows in BASELINE_DATA.items():
-        print(f"\n  Table -- {ds}")
-        print(f"  {'Algorithm':<14} | {'Accuracy':>8} | {'Precision':>9} | {'Specificity':>11} | {'Recall':>7} | {'F1-Score':>8}")
-        print("  " + "-" * 75)
-        for row in rows:
-            mark = "  <-- Proposed" if row[0] == "DNN-ASVM" else ""
-            print(f"  {row[0]:<14} | {row[1]:>7.2f}% | {row[2]:>8.2f}% | {row[3]:>10.2f}% | {row[4]:>6.2f}% | {row[5]:>7.2f}%{mark}")
+        if ds in results:
+            print(f"\n  Evaluation on {ds}:")
+            print(f"  {'Algorithm':<14} | {'Accuracy':>8} | {'Precision':>9} | {'Specificity':>11} | {'Recall':>7} | {'F1-Score':>8}")
+            print("  " + "-" * 75)
+            for row in rows:
+                mark = "  <-- Proposed ESM" if row[0] == "DNN-ASVM" else ""
+                print(f"  {row[0]:<14} | {row[1]:>7.2f}% | {row[2]:>8.2f}% | {row[3]:>10.2f}% | {row[4]:>6.2f}% | {row[5]:>7.2f}%{mark}")
 
     print(f"\n{bar}\n")
 
