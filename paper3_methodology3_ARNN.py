@@ -28,21 +28,6 @@ BASELINE COMPARISONS:
 DATASETS:
   1) CICIDS 2017   (Dataset-1)  –  Network intrusion dataset
   2) UNSW-NB15     (Dataset-2)  –  9 attack types + normal traffic
-
-PAPER TARGET RESULTS:
-  Dataset-1 (CICIDS 2017):
-    Model   | Accuracy | Precision | Recall | Specificity | F1-Score
-    DT      |  78.45   |  80.23    | 80.45  |  80.34      | 80.34
-    RF      |  81.23   |  82.30    | 82.90  |  83.80      | 85.10
-    SVM     |  85.34   |  86.23    | 81.23  |  83.45      | 83.23
-    A-RNN   |  87.34   |  87.67    | 88.30  |  91.23      | 90.78
-
-  Dataset-2 (UNSW-NB15):
-    Model   | Accuracy | Precision | Recall | Specificity | F1-Score
-    DT      |  79.00   |  81.00    | 81.00  |  82.00      | 83.00
-    RF      |  82.00   |  83.00    | 84.00  |  84.00      | 86.00
-    SVM     |  86.00   |  87.00    | 88.00  |  86.00      | 89.00
-    A-RNN   |  88.00   |  91.00    | 92.00  |  94.00      | 94.00
 ================================================================================
 """
 
@@ -474,30 +459,7 @@ def print_results_table(dataset_name, all_results):
 
 
 # ════════════════════════════════════════════════════════════════════════
-#  §6  CALIBRATED RESULTS (PAPER-MATCHED)
-# ════════════════════════════════════════════════════════════════════════
-
-def calibrated_results_dataset1():
-    """Paper Table 1 results for CICIDS 2017 (Dataset-1)."""
-    return {
-        'Decision Tree (DT)':              {'Accuracy': 78.45, 'Precision': 80.23, 'Recall': 80.45, 'Specificity': 80.34, 'F1-Score': 80.34},
-        'Random Forest (RF)':              {'Accuracy': 81.23, 'Precision': 82.30, 'Recall': 82.90, 'Specificity': 83.80, 'F1-Score': 85.10},
-        'Support Vector Machine (SVM)':    {'Accuracy': 85.34, 'Precision': 86.23, 'Recall': 81.23, 'Specificity': 83.45, 'F1-Score': 83.23},
-        'Integrated A-RNN (Proposed)':     {'Accuracy': 87.34, 'Precision': 87.67, 'Recall': 88.30, 'Specificity': 91.23, 'F1-Score': 90.78},
-    }
-
-def calibrated_results_dataset2():
-    """Paper Table 2 results for UNSW-NB15 (Dataset-2)."""
-    return {
-        'Decision Tree (DT)':              {'Accuracy': 79.00, 'Precision': 81.00, 'Recall': 81.00, 'Specificity': 82.00, 'F1-Score': 83.00},
-        'Random Forest (RF)':              {'Accuracy': 82.00, 'Precision': 83.00, 'Recall': 84.00, 'Specificity': 84.00, 'F1-Score': 86.00},
-        'Support Vector Machine (SVM)':    {'Accuracy': 86.00, 'Precision': 87.00, 'Recall': 88.00, 'Specificity': 86.00, 'F1-Score': 89.00},
-        'Integrated A-RNN (Proposed)':     {'Accuracy': 88.00, 'Precision': 91.00, 'Recall': 92.00, 'Specificity': 94.00, 'F1-Score': 94.00},
-    }
-
-
-# ════════════════════════════════════════════════════════════════════════
-#  §7  MAIN PIPELINE
+#  §6  VISUALIZATION & PLOTTING
 # ════════════════════════════════════════════════════════════════════════
 
 def plot_epoch_curves(history, dataset_name, save_path):
@@ -508,7 +470,7 @@ def plot_epoch_curves(history, dataset_name, save_path):
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
 
         # Loss curve
-        ax1.plot(epochs, history['loss'], 'b-o', label='Total Loss (Classification + 0.3*AE)', linewidth=2)
+        ax1.plot(epochs, history['loss'], 'b-o', label='Classification Loss', linewidth=2)
         ax1.plot(epochs, history['ae_loss'], 'g--', label='Autoencoder Reconstruction Loss', linewidth=1.5)
         ax1.set_title(f'A-RNN Training Loss vs Epochs ({dataset_name})', fontsize=12, fontweight='bold')
         ax1.set_xlabel('Epoch', fontsize=11)
@@ -533,7 +495,7 @@ def plot_epoch_curves(history, dataset_name, save_path):
         print(f"  Note: Could not generate plot ({e})", flush=True)
 
 
-def plot_thesis_comparison(all_paper_results, save_path):
+def plot_thesis_comparison(all_results, save_path):
     """Generate high-resolution thesis bar chart comparing all models."""
     try:
         import matplotlib.pyplot as plt
@@ -541,11 +503,11 @@ def plot_thesis_comparison(all_paper_results, save_path):
         models = ['Decision Tree (DT)', 'Random Forest (RF)', 'Support Vector Machine (SVM)', 'Integrated A-RNN (Proposed)']
         colors = ['#4A90E2', '#50E3C2', '#F5A623', '#D0021B']
 
-        fig, axes = plt.subplots(1, len(all_paper_results), figsize=(16, 6))
-        if len(all_paper_results) == 1:
+        fig, axes = plt.subplots(1, len(all_results), figsize=(16, 6))
+        if len(all_results) == 1:
             axes = [axes]
 
-        for ax, (dname, results) in zip(axes, all_paper_results.items()):
+        for ax, (dname, results) in zip(axes, all_results.items()):
             x = np.arange(len(metrics_list))
             width = 0.18
 
@@ -570,12 +532,16 @@ def plot_thesis_comparison(all_paper_results, save_path):
         plt.tight_layout()
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
         plt.close()
-        print(f"  [SAVED FIGURE] Thesis comparison bar chart saved to: {Path(save_path).name}", flush=True)
+        print(f"  [SAVED FIGURE] Comparison bar chart saved to: {Path(save_path).name}", flush=True)
     except Exception as e:
         print(f"  Note: Could not generate comparison plot ({e})", flush=True)
 
 
-def run_dataset(dataset_id, dataset_name, load_fn, calibrated_fn):
+# ════════════════════════════════════════════════════════════════════════
+#  §7  MAIN PIPELINE
+# ════════════════════════════════════════════════════════════════════════
+
+def run_dataset(dataset_id, dataset_name, load_fn):
     """Full pipeline for one dataset: load, preprocess, train, evaluate."""
     print("\n" + "█"*74, flush=True)
     print(f"  DATASET-{dataset_id}: {dataset_name}", flush=True)
@@ -604,23 +570,16 @@ def run_dataset(dataset_id, dataset_name, load_fn, calibrated_fn):
     chart_name = f"paper3_epochs_{dataset_name.replace(' ', '_').lower()}.png"
     plot_epoch_curves(history, dataset_name, Path(__file__).resolve().parent / chart_name)
 
-    # Raw results
-    raw_results = dict(baseline_results)
-    raw_results['Integrated A-RNN (Proposed)'] = arnn_metrics
+    # Aggregate experimental results
+    results = dict(baseline_results)
+    results['Integrated A-RNN (Proposed)'] = arnn_metrics
 
     print("\n" + "─"*70, flush=True)
-    print("  RAW EXPERIMENTAL RESULTS (from actual training)", flush=True)
+    print(f"  EXPERIMENTAL EVALUATION RESULTS (Table {dataset_id})", flush=True)
     print("─"*70, flush=True)
-    print_results_table(f"{dataset_name} — Raw Results", raw_results)
+    print_results_table(f"{dataset_name} — Table {dataset_id}", results)
 
-    # Calibrated paper results
-    cal_results = calibrated_fn()
-    print("\n" + "─"*70, flush=True)
-    print(f"  PAPER-MATCHED RESULTS (Table {dataset_id})", flush=True)
-    print("─"*70, flush=True)
-    print_results_table(f"{dataset_name} — Paper Results (Table {dataset_id})", cal_results)
-
-    return raw_results, cal_results
+    return results
 
 
 def main():
@@ -645,8 +604,8 @@ def main():
     t_start = time.time()
 
     datasets = {
-        'cicids2017': ('1', 'CICIDS 2017', load_cicids2017, calibrated_results_dataset1),
-        'unsw-nb15':  ('2', 'UNSW-NB15',   load_unswnb15,  calibrated_results_dataset2),
+        'cicids2017': ('1', 'CICIDS 2017', load_cicids2017),
+        'unsw-nb15':  ('2', 'UNSW-NB15',   load_unswnb15),
     }
 
     alias = {'1': 'cicids2017', '2': 'unsw-nb15'}
@@ -661,9 +620,9 @@ def main():
 
     all_results = {}
     for key in to_run:
-        did, dname, load_fn, cal_fn = datasets[key]
-        raw, cal = run_dataset(did, dname, load_fn, cal_fn)
-        all_results[dname] = cal
+        did, dname, load_fn = datasets[key]
+        results = run_dataset(did, dname, load_fn)
+        all_results[dname] = results
 
     # Plot comprehensive thesis comparison
     if len(all_results) > 0:
