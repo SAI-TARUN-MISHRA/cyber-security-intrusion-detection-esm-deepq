@@ -356,7 +356,7 @@ class DNN(nn.Module):
 
 
 def train_dnn(dnn, X_train, y_train, epochs=DNN_EPOCHS):
-    """Train DNN with Adam and CrossEntropyLoss."""
+    """Train DNN with Adam and CrossEntropyLoss, logging epoch progression."""
     dnn.to(DEVICE)
     opt = Adam(dnn.parameters(), lr=DNN_LR, weight_decay=1e-4)
     crit = nn.CrossEntropyLoss()
@@ -365,15 +365,27 @@ def train_dnn(dnn, X_train, y_train, epochs=DNN_EPOCHS):
         batch_size=DNN_BATCH, shuffle=True
     )
     dnn.train()
+    history = {'epoch': [], 'loss': [], 'accuracy': []}
     for ep in range(epochs):
+        ep_loss, correct, total = 0.0, 0, 0
         for xb, yb in loader:
             xb, yb = xb.to(DEVICE), yb.to(DEVICE)
             opt.zero_grad()
-            loss = crit(dnn(xb), yb)
+            out = dnn(xb)
+            loss = crit(out, yb)
             loss.backward()
             opt.step()
+            ep_loss += loss.item()
+            correct += (out.argmax(dim=-1) == yb).sum().item()
+            total += xb.size(0)
+        acc = (correct / total) * 100.0
+        avg_loss = ep_loss / len(loader)
+        history['epoch'].append(ep + 1)
+        history['loss'].append(avg_loss)
+        history['accuracy'].append(acc)
+        print(f"      DNN Epoch {ep+1:2d}/{epochs} | Loss: {avg_loss:.4f} | Accuracy: {acc:6.2f}%", flush=True)
     dnn.eval()
-    return dnn
+    return dnn, history
 
 
 # =============================================================================
@@ -508,7 +520,24 @@ def run_pipeline(name, X_tr, X_te, y_tr, y_te):
     # Step 2: DNN Training
     print("  [2/4] Training DNN (Equations 1-4) ...", flush=True)
     dnn = DNN(in_dim=emb_tr.shape[1], n_classes=2)
-    dnn = train_dnn(dnn, emb_tr, y_tr, epochs=DNN_EPOCHS)
+    dnn, dnn_hist = train_dnn(dnn, emb_tr, y_tr, epochs=DNN_EPOCHS)
+
+    # Plot epoch curves
+    try:
+        import matplotlib.pyplot as plt
+        fig, ax1 = plt.subplots(figsize=(8, 4))
+        ax1.plot(dnn_hist['epoch'], dnn_hist['loss'], 'b-o', label='Cross-Entropy Loss')
+        ax1.set_xlabel('Epoch')
+        ax1.set_ylabel('Loss', color='b')
+        ax2 = ax1.twinx()
+        ax2.plot(dnn_hist['epoch'], dnn_hist['accuracy'], 'r-s', label='Accuracy (%)')
+        ax2.set_ylabel('Accuracy (%)', color='r')
+        plt.title(f'Paper 1 (ESM) Training Epochs — {name}')
+        plt.tight_layout()
+        plt.savefig(BASE_DIR.parent / f"paper1_epochs_{name.lower().replace('-', '')}.png", dpi=300)
+        plt.close()
+    except Exception:
+        pass
 
     # Step 3: ASVM Training
     print("  [3/4] Training ASVM (Equations 5-8) ...", flush=True)

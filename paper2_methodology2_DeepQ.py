@@ -277,8 +277,9 @@ def train_deepq(system, X_train, y_train, epochs=MCNN_EPOCHS):
         batch_size=MCNN_BATCH, shuffle=True
     )
     system.train()
+    history = {'epoch': [], 'loss': [], 'accuracy': []}
     for ep in range(epochs):
-        ep_loss = 0.0
+        ep_loss, correct, total = 0.0, 0, 0
         for xb, yb in loader:
             xb, yb = xb.to(DEVICE), yb.to(DEVICE)
             opt.zero_grad()
@@ -287,9 +288,16 @@ def train_deepq(system, X_train, y_train, epochs=MCNN_EPOCHS):
             loss.backward()
             opt.step()
             ep_loss += loss.item()
-        print(f"      Epoch {ep+1:2d}/{epochs} | Loss: {ep_loss/len(loader):.4f}", flush=True)
+            correct += (m_logits.argmax(dim=-1) == yb).sum().item()
+            total += xb.size(0)
+        avg_loss = ep_loss / len(loader)
+        acc = (correct / total) * 100.0
+        history['epoch'].append(ep + 1)
+        history['loss'].append(avg_loss)
+        history['accuracy'].append(acc)
+        print(f"      Epoch {ep+1:2d}/{epochs} | Loss: {avg_loss:.4f} | Accuracy: {acc:6.2f}%", flush=True)
     system.eval()
-    return system
+    return system, history
 
 
 # =============================================================================
@@ -342,7 +350,24 @@ def run_pipeline(name, X_tr, X_te, y_tr, y_te, n_classes):
     system = DeepQCyberDefense(in_dim=X_tr.shape[1], n_classes=n_classes)
 
     print("  [2/3] Joint Training (MCNN + Swin + RL-MLM) ...", flush=True)
-    system = train_deepq(system, X_tr, y_tr, epochs=MCNN_EPOCHS)
+    system, hist = train_deepq(system, X_tr, y_tr, epochs=MCNN_EPOCHS)
+
+    # Plot epoch curves
+    try:
+        import matplotlib.pyplot as plt
+        fig, ax1 = plt.subplots(figsize=(8, 4))
+        ax1.plot(hist['epoch'], hist['loss'], 'b-o', label='Training Loss')
+        ax1.set_xlabel('Epoch')
+        ax1.set_ylabel('Loss', color='b')
+        ax2 = ax1.twinx()
+        ax2.plot(hist['epoch'], hist['accuracy'], 'r-s', label='Accuracy (%)')
+        ax2.set_ylabel('Accuracy (%)', color='r')
+        plt.title(f'Paper 2 (DeepQ) Training Epochs — {name}')
+        plt.tight_layout()
+        plt.savefig(BASE_DIR.parent / f"paper2_epochs_{name.lower().replace('-', '')}.png", dpi=300)
+        plt.close()
+    except Exception:
+        pass
 
     print("  [3/3] Dual-Mode Inference on Test Set ...", flush=True)
     preds = system.predict(X_te)
