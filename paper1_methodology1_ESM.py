@@ -291,13 +291,20 @@ class APCNN(nn.Module):
         return self.fc(x)
 
 
-def pretrain_apcnn(apcnn, X, y, epochs=5):
+def pretrain_apcnn(apcnn, X, y, epochs=3):
     """Pre-train AP-CNN feature representations via supervised transfer learning."""
     head = nn.Linear(128, 2).to(DEVICE)
     opt = Adam(list(apcnn.parameters()) + list(head.parameters()), lr=0.001)
     crit = nn.CrossEntropyLoss()
+    
+    # Stratified pretraining batch for rapid live execution
+    if len(X) > 35000:
+        _, X_pt, _, y_pt = train_test_split(X, y, test_size=35000, random_state=SEED, stratify=y)
+    else:
+        X_pt, y_pt = X, y
+
     loader = DataLoader(
-        TensorDataset(torch.FloatTensor(X), torch.LongTensor(y)),
+        TensorDataset(torch.FloatTensor(X_pt), torch.LongTensor(y_pt)),
         batch_size=512, shuffle=True
     )
     apcnn.train()
@@ -491,7 +498,7 @@ def run_pipeline(name, X_tr, X_te, y_tr, y_te):
     # Step 1: AP-CNN Pretraining
     print("  [1/4] AP-CNN pre-training and feature extraction ...", flush=True)
     apcnn = APCNN(in_features=X_tr.shape[1], emb_dim=128).to(DEVICE)
-    pretrain_apcnn(apcnn, X_tr, y_tr, epochs=5)
+    pretrain_apcnn(apcnn, X_tr, y_tr, epochs=3)
     
     with torch.no_grad():
         emb_tr = apcnn(torch.FloatTensor(X_tr).to(DEVICE)).cpu().numpy()
